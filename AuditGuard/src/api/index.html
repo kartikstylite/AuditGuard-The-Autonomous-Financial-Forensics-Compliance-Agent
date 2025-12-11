@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AuditGuard Forensics</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; width: 800px; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #e9ecef; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px; }
+        button { width: 100%; padding: 12px; background-color: #3498db; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; transition: 0.3s; }
+        button:hover { background-color: #2980b9; }
+        .result-box { margin-top: 25px; padding: 20px; background: #fff; border-top: 2px solid #ddd; display: none; }
+        .badge { display: inline-block; padding: 5px 10px; border-radius: 15px; color: white; font-size: 12px; font-weight: bold; }
+        .bg-green { background-color: #27ae60; }
+        .bg-red { background-color: #e74c3c; }
+        .bg-gray { background-color: #95a5a6; }
+        pre { white-space: pre-wrap; background: #eee; padding: 10px; border-radius: 5px; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🛡️ AuditGuard Investigator</h1>
+    
+    <div class="grid">
+        <div class="card">
+            <h3>Transaction Details</h3>
+            <label>Transaction ID</label>
+            <input type="text" id="tx_id" value="TX_99281">
+            <label>Amount ($)</label>
+            <input type="number" id="amount" value="15000">
+            <label>Type</label>
+            <select id="type">
+                <option value="TRANSFER">TRANSFER</option>
+                <option value="CASH_OUT">CASH_OUT</option>
+                <option value="PAYMENT">PAYMENT</option>
+            </select>
+            <button onclick="investigate()">Run Investigation</button>
+        </div>
+        
+        <div class="card" id="statusCard" style="opacity: 0.5;">
+            <h3>AI Supervisor</h3>
+            <p><strong>Fraud Probability:</strong> <span id="fraud_score">-</span></p>
+            <p><strong>Risk Level:</strong> <span id="risk_level" class="badge bg-gray">WAITING</span></p>
+            <p><strong>Supervisor Decision:</strong> <span id="decision" class="badge bg-gray">WAITING</span></p>
+        </div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+        <h3>📄 Generated SAR Report</h3>
+        <p><em>Cited Regulation:</em> <span id="law_cited" style="color: #d35400;"></span></p>
+        <pre id="report_text"></pre>
+    </div>
+</div>
+
+<script>
+    async function investigate() {
+        const btn = document.querySelector('button');
+        btn.textContent = "Analyzing...";
+        btn.disabled = true;
+
+        const data = {
+            transaction_id: document.getElementById('tx_id').value,
+            amount: parseFloat(document.getElementById('amount').value),
+            type: document.getElementById('type').value,
+            oldbalanceOrg: 0, newbalanceOrig: 0, oldbalanceDest: 0, newbalanceDest: 0
+        };
+
+        try {
+            const response = await fetch('/investigate_transaction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            // Update UI
+            document.getElementById('resultBox').style.display = 'block';
+            document.getElementById('statusCard').style.opacity = '1';
+            
+            document.getElementById('fraud_score').textContent = (result.fraud_score * 100).toFixed(1) + "%";
+            
+            // Risk Badge
+            const riskSpan = document.getElementById('risk_level');
+            riskSpan.textContent = result.risk_level;
+            riskSpan.className = 'badge ' + (result.risk_level === 'HIGH' ? 'bg-red' : 'bg-green');
+
+            // Decision Badge
+            const decSpan = document.getElementById('decision');
+            decSpan.textContent = result.supervisor_decision.status;
+            decSpan.className = 'badge ' + (result.supervisor_decision.status === 'APPROVED' ? 'bg-green' : 'bg-red');
+
+            // Text
+            document.getElementById('law_cited').textContent = result.cited_laws[0] ? result.cited_laws[0].source : "None";
+            document.getElementById('report_text').textContent = result.investigator_report;
+
+        } catch (error) {
+            alert("Error connecting to server!");
+            console.error(error);
+        }
+        btn.textContent = "Run Investigation";
+        btn.disabled = false;
+    }
+</script>
+
+</body>
+</html>

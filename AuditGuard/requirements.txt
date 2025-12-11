@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pandas
+scikit-learn
+xgboost
+langchain
+langchain-openai
+langchain-community
+chromadb
+pydantic
+python-dotenv
+tiktoken
+fpdf
